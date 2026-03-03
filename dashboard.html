@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeerFlow Pro</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #080808;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --surface3: #222222;
+    --border: #2a2a2a;
+    --text: #e8e8e8;
+    --muted: #666;
+    --opus: #7C3AED;
+    --gpt: #059669;
+    --gemini: #D97706;
+    --deepseek: #DC2626;
+    --accent: #7C3AED;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── LAYOUT ── */
+  .app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-mark {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .logo-mark span { color: var(--opus); }
+  .logo-sub { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: 'IBM Plex Mono', monospace; }
+
+  .nav { padding: 12px 0; flex: 1; }
+  .nav-section { padding: 8px 16px 4px; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    cursor: pointer;
+    border-radius: 0;
+    transition: all 0.15s;
+    font-size: 13.5px;
+    color: #999;
+    border-left: 2px solid transparent;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(124,58,237,0.1); color: var(--opus); border-left-color: var(--opus); }
+  .nav-icon { width: 16px; text-align: center; font-size: 15px; }
+
+  /* Manager selector in sidebar */
+  .manager-panel {
+    margin: 0;
+    padding: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .manager-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .auto-badge { background: rgba(124,58,237,0.2); color: var(--opus); padding: 2px 8px; border-radius: 10px; font-size: 9px; }
+
+  .manager-cards { display: flex; flex-direction: column; gap: 6px; }
+
+  .manager-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    transition: all 0.15s;
+    font-size: 12px;
+  }
+  .manager-card:hover { border-color: var(--card-color, var(--opus)); }
+  .manager-card.selected {
+    border-color: var(--card-color, var(--opus));
+    background: color-mix(in srgb, var(--card-color, var(--opus)) 10%, transparent);
+  }
+  .manager-card.auto-active { border-style: dashed; }
+
+  .manager-emoji { font-size: 16px; flex-shrink: 0; }
+  .manager-info { flex: 1; min-width: 0; }
+  .manager-name { font-weight: 700; font-size: 12px; }
+  .manager-role { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .manager-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--card-color, var(--opus)); flex-shrink: 0; }
+
+  /* ── MAIN ── */
+  .main { display: flex; flex-direction: column; }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+  .page-title { font-size: 15px; font-weight: 700; }
+  .active-manager-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(124,58,237,0.15);
+    color: var(--opus);
+    border: 1px solid rgba(124,58,237,0.3);
+  }
+
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+  .cost-display {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cost-label { color: var(--muted); font-size: 10px; }
+  .cost-value { color: #4ade80; font-weight: 500; }
+
+  /* ── CONTENT ── */
+  .content { flex: 1; padding: 28px; display: flex; flex-direction: column; gap: 24px; }
+
+  /* ── PROMPT AREA ── */
+  .prompt-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .prompt-area:focus-within { border-color: var(--accent); }
+
+  .prompt-top {
+    padding: 12px 16px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .prompt-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+
+  .prompt-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    padding: 12px 16px 8px;
+    resize: none;
+    min-height: 80px;
+    line-height: 1.6;
+  }
+  .prompt-input::placeholder { color: #444; }
+
+  .prompt-controls {
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .prompt-options { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .option-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: #aaa;
+  }
+  .option-pill:hover { border-color: var(--accent); color: var(--text); }
+  .option-pill.active { background: rgba(124,58,237,0.15); border-color: var(--opus); color: var(--opus); }
+
+  .run-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 20px;
+    border-radius: 8px;
+    background: var(--accent);
+    border: none;
+    color: white;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .run-btn:hover { background: #6d28d9; transform: translateY(-1px); }
+  .run-btn:active { transform: translateY(0); }
+
+  /* ── TASK GRAPH ── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .section-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  .task-graph {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    min-height: 160px;
+    position: relative;
+  }
+
+  .graph-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 120px;
+    color: var(--muted);
+    font-size: 13px;
+    gap: 8px;
+  }
+  .graph-empty-icon { font-size: 28px; opacity: 0.3; }
+
+  .graph-nodes { display: flex; align-items: flex-start; gap: 0; overflow-x: auto; padding-bottom: 8px; }
+
+  .graph-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    position: relative;
+  }
+
+  .graph-connector {
+    display: flex;
+    align-items: center;
+    padding-top: 18px;
+  }
+  .connector-line {
+    width: 32px;
+    height: 2px;
+    background: var(--border);
+  }
+  .connector-line.active { background: var(--accent); }
+  .connector-arrow { color: var(--border); font-size: 12px; margin-left: -4px; }
+  .connector-arrow.active { color: var(--accent); }
+
+  .node-box {
+    width: 120px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: center;
+    transition: all 0.3s;
+  }
+  .node-box.running {
+    border-color: var(--accent);
+    background: rgba(124,58,237,0.1);
+    box-shadow: 0 0 12px rgba(124,58,237,0.2);
+  }
+  .node-box.done {
+    border-color: #059669;
+    background: rgba(5,150,105,0.1);
+  }
+  .node-box.manager-node {
+    border-color: var(--opus);
+    background: rgba(124,58,237,0.08);
+    width: 140px;
+  }
+
+  .node-emoji { font-size: 18px; }
+  .node-name { font-size: 11px; font-weight: 700; margin-top: 4px; }
+  .node-model { font-size: 9px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; margin-top: 2px; }
+  .node-status { font-size: 9px; margin-top: 5px; padding: 2px 8px; border-radius: 10px; background: var(--surface3); color: var(--muted); }
+  .node-status.running { background: rgba(124,58,237,0.2); color: var(--opus); }
+  .node-status.done { background: rgba(5,150,105,0.2); color: #4ade80; }
+
+  /* ── PANELS GRID ── */
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .panel-body { padding: 16px 18px; }
+
+  /* Cost breakdown */
+  .cost-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .cost-row:last-child { border-bottom: none; }
+  .cost-model { color: #bbb; display: flex; align-items: center; gap: 6px; }
+  .cost-amount { font-family: 'IBM Plex Mono', monospace; color: #4ade80; }
+  .cost-total-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0 0;
+    margin-top: 6px;
+    border-top: 2px solid var(--border);
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  /* Sources */
+  .source-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .source-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .source-chip:hover { border-color: var(--accent); }
+  .source-chip.on { border-color: #059669; background: rgba(5,150,105,0.1); }
+  .source-chip.on .source-dot { background: #4ade80; }
+  .source-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .source-name { font-weight: 600; }
+
+  /* Citations */
+  .citation-style-picker { display: flex; gap: 6px; }
+  .style-btn {
+    padding: 4px 12px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: #aaa;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    transition: all 0.15s;
+  }
+  .style-btn.active { background: rgba(124,58,237,0.15); border-color: var(--opus); color: var(--opus); }
+
+  /* Schedule */
+  .schedule-list { display: flex; flex-direction: column; gap: 8px; }
+  .schedule-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .schedule-info { flex: 1; }
+  .schedule-name { font-weight: 700; margin-bottom: 2px; }
+  .schedule-time { color: var(--muted); font-size: 10px; font-family: 'IBM Plex Mono', monospace; }
+
+  .toggle {
+    width: 34px;
+    height: 18px;
+    border-radius: 9px;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--muted);
+    top: 2px;
+    left: 2px;
+    transition: all 0.2s;
+  }
+  .toggle.on { background: rgba(124,58,237,0.3); border-color: var(--opus); }
+  .toggle.on::after { background: var(--opus); left: 18px; }
+
+  /* Live output */
+  .output-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .output-header {
+    background: var(--surface2);
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .output-body {
+    padding: 18px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #bbb;
+    min-height: 120px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .output-line { margin-bottom: 4px; }
+  .output-line.manager { color: var(--opus); }
+  .output-line.worker { color: #60a5fa; }
+  .output-line.success { color: #4ade80; }
+  .output-line.cost { color: #fbbf24; }
+  .output-line.citation { color: #f9a8d4; }
+
+  /* Pulse animation */
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .pulsing { animation: pulse 1.5s ease-in-out infinite; }
+
+  /* Status indicator */
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ade80;
+    display: inline-block;
+    margin-right: 6px;
+  }
+  .status-dot.idle { background: var(--muted); }
+  .status-dot.running { background: var(--opus); animation: pulse 1s infinite; }
+
+  /* Android panel */
+  .android-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .android-buttons { display: flex; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--border); }
+  .android-btn {
+    flex: 1;
+    padding: 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .android-btn:hover { border-color: var(--accent); color: var(--opus); }
+  .android-btn.primary { background: var(--accent); border-color: var(--accent); color: white; }
+  .android-btn.primary:hover { background: #6d28d9; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">Deer<span>Flow</span> Pro</div>
+      <div class="logo-sub">v2.0 · multi-agent · all sources</div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-section">Workspace</div>
+      <div class="nav-item active" onclick="setPage('chat')">
+        <span class="nav-icon">💬</span> New Task
+      </div>
+      <div class="nav-item" onclick="setPage('history')">
+        <span class="nav-icon">📋</span> Task History
+      </div>
+      <div class="nav-item" onclick="setPage('schedule')">
+        <span class="nav-icon">⏰</span> Scheduled Tasks
+      </div>
+
+      <div class="nav-section" style="margin-top:8px;">Tools</div>
+      <div class="nav-item" onclick="setPage('android')">
+        <span class="nav-icon">📱</span> Android Studio
+      </div>
+      <div class="nav-item" onclick="setPage('sources')">
+        <span class="nav-icon">🔬</span> Research Sources
+      </div>
+      <div class="nav-item" onclick="setPage('citations')">
+        <span class="nav-icon">📎</span> Citations
+      </div>
+      <div class="nav-item" onclick="setPage('costs')">
+        <span class="nav-icon">💰</span> Cost Tracker
+      </div>
+
+      <div class="nav-section" style="margin-top:8px;">Settings</div>
+      <div class="nav-item" onclick="setPage('settings')">
+        <span class="nav-icon">⚙️</span> API Keys
+      </div>
+    </nav>
+
+    <!-- Manager Selector -->
+    <div class="manager-panel">
+      <div class="manager-label">
+        Manager <span class="auto-badge" id="auto-badge">AUTO</span>
+      </div>
+      <div class="manager-cards" id="manager-cards">
+
+        <div class="manager-card selected" style="--card-color:#7C3AED"
+             data-model="claude-opus" onclick="selectManager(this)">
+          <span class="manager-emoji">🧠</span>
+          <div class="manager-info">
+            <div class="manager-name">Claude Opus</div>
+            <div class="manager-role">Research & writing</div>
+          </div>
+          <div class="manager-dot"></div>
+        </div>
+
+        <div class="manager-card" style="--card-color:#059669"
+             data-model="gpt-4o" onclick="selectManager(this)">
+          <span class="manager-emoji">⚡</span>
+          <div class="manager-info">
+            <div class="manager-name">GPT-4o</div>
+            <div class="manager-role">Software & mobile</div>
+          </div>
+          <div class="manager-dot"></div>
+        </div>
+
+        <div class="manager-card" style="--card-color:#D97706"
+             data-model="gemini-flash" onclick="selectManager(this)">
+          <span class="manager-emoji">✨</span>
+          <div class="manager-info">
+            <div class="manager-name">Gemini Flash</div>
+            <div class="manager-role">Content & creative</div>
+          </div>
+          <div class="manager-dot"></div>
+        </div>
+
+        <div class="manager-card" style="--card-color:#DC2626"
+             data-model="deepseek-r1" onclick="selectManager(this)">
+          <span class="manager-emoji">🔬</span>
+          <div class="manager-info">
+            <div class="manager-name">DeepSeek R1</div>
+            <div class="manager-role">Science & math</div>
+          </div>
+          <div class="manager-dot"></div>
+        </div>
+
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="page-title" id="page-title">New Task</div>
+        <div class="active-manager-pill" id="active-manager-pill">
+          <span id="active-manager-emoji">🧠</span>
+          <span id="active-manager-name">Claude Opus</span>
+          <span style="color:#666;margin-left:4px;font-weight:400">· auto-selected</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="cost-display">
+          <span class="cost-label">SESSION</span>
+          <span class="cost-value" id="session-cost">$0.0000</span>
+        </div>
+        <div class="cost-display">
+          <span class="cost-label">LIFETIME</span>
+          <span class="cost-value" id="lifetime-cost">$0.0000</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- Prompt -->
+      <div class="prompt-area">
+        <div class="prompt-top">
+          <span class="prompt-label">Task</span>
+          <span id="manager-detection-hint" style="font-size:11px;color:#666;font-family:'IBM Plex Mono',monospace;"></span>
+        </div>
+        <textarea
+          class="prompt-input"
+          id="task-input"
+          placeholder="What do you want DeerFlow to research, build, or create?&#10;&#10;Examples:&#10;  • Research the latest advances in mRNA vaccines with citations&#10;  • Build an Android app for tracking daily habits&#10;  • Create a week of social media content for a tech startup"
+          oninput="detectManager(this.value)"
+        ></textarea>
+        <div class="prompt-controls">
+          <div class="prompt-options">
+            <div class="option-pill active" id="pill-citations" onclick="togglePill(this,'citations')">
+              📎 Citations
+            </div>
+            <div class="option-pill active" id="pill-sources" onclick="togglePill(this,'sources')">
+              🔬 All Sources
+            </div>
+            <div class="option-pill active" id="pill-graph" onclick="togglePill(this,'graph')">
+              🕸️ Show Graph
+            </div>
+            <div class="option-pill" id="pill-schedule" onclick="togglePill(this,'schedule')">
+              ⏰ Schedule
+            </div>
+            <div class="option-pill" id="pill-translate" onclick="togglePill(this,'translate')">
+              🌍 Translate
+            </div>
+          </div>
+          <button class="run-btn" onclick="runTask()">
+            ▶ Run Task
+          </button>
+        </div>
+      </div>
+
+      <!-- Task Graph -->
+      <div>
+        <div class="section-header">
+          <div class="section-title">Agent Graph</div>
+          <span style="font-size:11px;color:var(--muted);" id="graph-status">Waiting for task</span>
+        </div>
+        <div class="task-graph" id="task-graph">
+          <div class="graph-empty" id="graph-empty">
+            <span class="graph-empty-icon">🕸️</span>
+            <span>Agent task graph appears here when a task runs</span>
+          </div>
+          <div class="graph-nodes" id="graph-nodes" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Panels -->
+      <div class="panels">
+
+        <!-- Cost Breakdown -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">💰 Cost Breakdown</span>
+            <span style="font-size:11px;color:var(--muted);" id="cost-task-label">No task running</span>
+          </div>
+          <div class="panel-body" id="cost-panel-body">
+            <div style="color:var(--muted);font-size:12px;text-align:center;padding:20px 0;">
+              Cost breakdown appears when a task runs
+            </div>
+          </div>
+        </div>
+
+        <!-- Research Sources -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">🔬 Research Sources</span>
+            <span style="font-size:11px;color:#4ade80;" id="sources-active-count">10 active</span>
+          </div>
+          <div class="panel-body">
+            <div class="source-grid" id="source-grid">
+              <!-- filled by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Citations -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">📎 Citation Style</span>
+            <div class="citation-style-picker">
+              <button class="style-btn active" onclick="setCitationStyle(this,'APA')">APA</button>
+              <button class="style-btn" onclick="setCitationStyle(this,'MLA')">MLA</button>
+              <button class="style-btn" onclick="setCitationStyle(this,'IEEE')">IEEE</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div style="font-size:11px;color:var(--muted);line-height:1.7;" id="citation-preview">
+              <strong style="color:#bbb;">APA Example:</strong><br>
+              Smith, J. A. (2024). Title of work. <em>Journal Name</em>, <em>12</em>(3), 45–67. https://doi.org/10.xxxx
+            </div>
+          </div>
+        </div>
+
+        <!-- Scheduled Tasks -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">⏰ Scheduled Tasks</span>
+            <button onclick="addSchedule()" style="font-size:11px;color:var(--opus);background:none;border:none;cursor:pointer;font-family:Syne,sans-serif;">+ Add</button>
+          </div>
+          <div class="panel-body">
+            <div class="schedule-list" id="schedule-list">
+              <!-- filled by JS -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Live Output -->
+      <div class="output-area">
+        <div class="output-header">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);">
+            <span class="status-dot idle" id="status-dot"></span>
+            Live Output
+          </div>
+          <span style="font-size:11px;color:var(--muted);" id="output-tokens">0 tokens · $0.0000</span>
+        </div>
+        <div class="output-body" id="output-body">
+          <div class="output-line" style="color:var(--muted);">Ready. Enter a task above and click Run Task.</div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+// ── STATE ──
+const state = {
+  selectedManager: 'claude-opus',
+  autoMode: true,
+  citationStyle: 'APA',
+  activeOptions: new Set(['citations','sources','graph']),
+  sessionCost: 0,
+  lifetimeCost: 0,
+  totalTokens: 0,
+  taskRunning: false
+};
+
+const MANAGERS = {
+  'claude-opus':   { name:'Claude Opus',  emoji:'🧠', color:'#7C3AED', keywords:['research','analyze','report','write','investigate','summarize','academic','journal','literature','review','history','essay'] },
+  'gpt-4o':        { name:'GPT-4o',       emoji:'⚡', color:'#059669', keywords:['build','code','app','android','ios','mobile','software','debug','program','develop','deploy','api','database','implement','website','function'] },
+  'gemini-flash':  { name:'Gemini Flash', emoji:'✨', color:'#D97706', keywords:['create','generate','content','video','image','blog','social','marketing','campaign','design','creative','story','script','brand','copywriting'] },
+  'deepseek-r1':   { name:'DeepSeek R1',  emoji:'🔬', color:'#DC2626', keywords:['science','math','calculate','hypothesis','experiment','formula','proof','statistics','algorithm','neural','quantum','physics','chemistry','biology'] }
+};
+
+const SOURCES = [
+  {id:'arxiv',    name:'arXiv',          cat:'Academic',  on:true},
+  {id:'pubmed',   name:'PubMed',         cat:'Academic',  on:true},
+  {id:'semantic', name:'Semantic Scholar',cat:'Academic', on:true},
+  {id:'biorxiv',  name:'bioRxiv',        cat:'Preprint',  on:true},
+  {id:'core',     name:'CORE',           cat:'Open Access',on:true},
+  {id:'news',     name:'NewsAPI',        cat:'News',      on:true},
+  {id:'gdelt',    name:'GDELT',          cat:'News',      on:true},
+  {id:'archive',  name:'Wayback Machine',cat:'Archive',   on:true},
+  {id:'openlibrary',name:'Open Library', cat:'Library',   on:true},
+  {id:'ssrn',     name:'SSRN',           cat:'Alternative',on:true},
+];
+
+const SCHEDULES = [
+  {name:'Daily News Brief', time:'Daily · 7:30 AM', on:true},
+  {name:'Weekly AI Research', time:'Fridays · 4:00 PM', on:true},
+  {name:'Monthly Tech Report', time:'1st of month', on:false},
+];
+
+// ── INIT ──
+function init() {
+  renderSources();
+  renderSchedules();
+}
+
+// ── MANAGER DETECTION ──
+function detectManager(text) {
+  if (!text.trim()) {
+    document.getElementById('manager-detection-hint').textContent = '';
+    return;
+  }
+  const lower = text.toLowerCase();
+  let bestModel = null, bestScore = 0;
+
+  for (const [model, info] of Object.entries(MANAGERS)) {
+    const score = info.keywords.filter(kw => lower.includes(kw)).length;
+    if (score > bestScore) { bestScore = score; bestModel = model; }
+  }
+
+  if (bestModel && bestScore > 0 && state.autoMode) {
+    const m = MANAGERS[bestModel];
+    document.getElementById('manager-detection-hint').textContent = `→ ${m.emoji} ${m.name} detected`;
+    setActiveManager(bestModel, true);
+  }
+}
+
+function setActiveManager(modelId, isAuto) {
+  state.selectedManager = modelId;
+  state.autoMode = isAuto;
+  const m = MANAGERS[modelId];
+
+  document.getElementById('active-manager-emoji').textContent = m.emoji;
+  document.getElementById('active-manager-name').textContent = m.name;
+  document.getElementById('auto-badge').textContent = isAuto ? 'AUTO' : 'MANUAL';
+  document.getElementById('auto-badge').style.background = isAuto ? 'rgba(124,58,237,0.2)' : 'rgba(5,150,105,0.2)';
+  document.getElementById('auto-badge').style.color = isAuto ? '#7C3AED' : '#4ade80';
+
+  const pill = document.querySelector('.active-manager-pill');
+  pill.style.background = `color-mix(in srgb, ${m.color} 15%, transparent)`;
+  pill.style.color = m.color;
+  pill.style.borderColor = `color-mix(in srgb, ${m.color} 40%, transparent)`;
+
+  document.querySelector('#active-manager-pill span:last-child').textContent = isAuto ? '· auto-selected' : '· manual override';
+
+  // Update sidebar cards
+  document.querySelectorAll('.manager-card').forEach(card => {
+    card.classList.toggle('selected', card.dataset.model === modelId);
+  });
+}
+
+function selectManager(card) {
+  const modelId = card.dataset.model;
+  setActiveManager(modelId, false);
+}
+
+// ── SOURCES ──
+function renderSources() {
+  const grid = document.getElementById('source-grid');
+  grid.innerHTML = SOURCES.map(s => `
+    <div class="source-chip ${s.on?'on':''}" onclick="toggleSource(this,'${s.id}')">
+      <span class="source-dot"></span>
+      <span class="source-name">${s.name}</span>
+    </div>
+  `).join('');
+  updateSourceCount();
+}
+
+function toggleSource(chip, id) {
+  chip.classList.toggle('on');
+  const src = SOURCES.find(s => s.id === id);
+  if (src) src.on = !src.on;
+  updateSourceCount();
+}
+
+function updateSourceCount() {
+  const count = SOURCES.filter(s => s.on).length;
+  document.getElementById('sources-active-count').textContent = `${count} active`;
+}
+
+// ── SCHEDULES ──
+function renderSchedules() {
+  const list = document.getElementById('schedule-list');
+  if (SCHEDULES.length === 0) {
+    list.innerHTML = '<div style="color:var(--muted);font-size:12px;text-align:center;padding:16px 0;">No scheduled tasks yet. Click + Add to create one.</div>';
+    return;
+  }
+  list.innerHTML = SCHEDULES.map((s,i) => `
+    <div class="schedule-item">
+      <div class="schedule-info">
+        <div class="schedule-name">${s.name}</div>
+        <div class="schedule-time">${s.time}</div>
+      </div>
+      <div class="toggle ${s.on?'on':''}" onclick="toggleSchedule(this,${i})"></div>
+    </div>
+  `).join('');
+}
+
+function toggleSchedule(toggle, idx) {
+  SCHEDULES[idx].on = !SCHEDULES[idx].on;
+  toggle.classList.toggle('on');
+}
+
+function addSchedule() {
+  const name = prompt('Schedule name (e.g. "Daily News Brief"):');
+  if (!name) return;
+  const time = prompt('When? (e.g. "Daily at 8:00 AM", "Weekly on Mondays"):');
+  if (!time) return;
+  SCHEDULES.push({name, time, on: true});
+  renderSchedules();
+}
+
+// ── OPTIONS ──
+function togglePill(pill, key) {
+  pill.classList.toggle('active');
+  if (state.activeOptions.has(key)) {
+    state.activeOptions.delete(key);
+  } else {
+    state.activeOptions.add(key);
+  }
+}
+
+// ── CITATION STYLE ──
+function setCitationStyle(btn, style) {
+  document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  state.citationStyle = style;
+
+  const previews = {
+    APA: `<strong style="color:#bbb;">APA Example:</strong><br>Smith, J. A. (2024). Title of work. <em>Journal Name</em>, <em>12</em>(3), 45–67. https://doi.org/10.xxxx`,
+    MLA: `<strong style="color:#bbb;">MLA Example:</strong><br>Smith, John A. "Title of Work." <em>Journal Name</em>, vol. 12, no. 3, 2024, pp. 45–67. https://doi.org/10.xxxx.`,
+    IEEE: `<strong style="color:#bbb;">IEEE Example:</strong><br>[1] J. A. Smith, "Title of work," <em>Journal Name</em>, vol. 12, no. 3, pp. 45–67, 2024. doi: 10.xxxx.`
+  };
+  document.getElementById('citation-preview').innerHTML = previews[style];
+}
+
+// ── TASK GRAPH ──
+const GRAPH_STAGES = [
+  {emoji:'🧠', name:'Manager', model:'claude-opus', status:'planning', type:'manager'},
+  {emoji:'🔬', name:'Research', model:'deepseek-chat', status:'pending'},
+  {emoji:'💻', name:'Code', model:'gpt-4o', status:'pending'},
+  {emoji:'✍️', name:'Writing', model:'claude-haiku', status:'pending'},
+  {emoji:'✅', name:'Verify', model:'claude-haiku', status:'pending'},
+  {emoji:'📊', name:'Synthesize', model:'claude-opus', status:'pending', type:'manager'},
+];
+
+function renderGraph(stages) {
+  const container = document.getElementById('graph-nodes');
+  document.getElementById('graph-empty').style.display = 'none';
+  container.style.display = 'flex';
+
+  container.innerHTML = stages.map((stage, i) => {
+    const nodeClass = stage.type === 'manager' ? 'node-box manager-node' : 'node-box';
+    const statusClass = stage.status === 'running' ? 'running' : stage.status === 'done' ? 'done' : '';
+
+    const connector = i < stages.length - 1 ? `
+      <div class="graph-connector">
+        <div class="connector-line ${stage.status==='done'?'active':''}"></div>
+        <div class="connector-arrow ${stage.status==='done'?'active':''}">▶</div>
+      </div>
+    ` : '';
+
+    return `
+      <div class="graph-node">
+        <div class="${nodeClass} ${statusClass}">
+          <div class="node-emoji">${stage.emoji}</div>
+          <div class="node-name">${stage.name}</div>
+          <div class="node-model">${stage.model}</div>
+          <div class="node-status ${stage.status==='running'?'running':stage.status==='done'?'done':''}">${stage.status}</div>
+        </div>
+      </div>
+      ${connector}
+    `;
+  }).join('');
+}
+
+// ── RUN TASK (Simulation) ──
+async function runTask() {
+  const input = document.getElementById('task-input').value.trim();
+  if (!input) {
+    document.getElementById('task-input').focus();
+    return;
+  }
+  if (state.taskRunning) return;
+
+  state.taskRunning = true;
+  const output = document.getElementById('output-body');
+  const statusDot = document.getElementById('status-dot');
+  statusDot.className = 'status-dot running';
+  document.getElementById('graph-status').textContent = 'Running...';
+
+  output.innerHTML = '';
+  const stages = JSON.parse(JSON.stringify(GRAPH_STAGES));
+  renderGraph(stages);
+
+  const manager = MANAGERS[state.selectedManager];
+  const activeSources = SOURCES.filter(s => s.on).map(s => s.name);
+
+  function log(text, cls='') {
+    const line = document.createElement('div');
+    line.className = `output-line ${cls}`;
+    line.textContent = text;
+    output.appendChild(line);
+    output.scrollTop = output.scrollHeight;
+  }
+
+  function updateStage(idx, status) {
+    stages[idx].status = status;
+    renderGraph(stages);
+  }
+
+  function addCost(amount) {
+    state.sessionCost += amount;
+    state.lifetimeCost += amount;
+    document.getElementById('session-cost').textContent = `$${state.sessionCost.toFixed(4)}`;
+    document.getElementById('lifetime-cost').textContent = `$${state.lifetimeCost.toFixed(4)}`;
+  }
+
+  function addTokens(n) {
+    state.totalTokens += n;
+    document.getElementById('output-tokens').textContent = `${state.totalTokens.toLocaleString()} tokens · $${state.sessionCost.toFixed(4)}`;
+  }
+
+  const delay = ms => new Promise(r => setTimeout(r, ms));
+
+  // Stage 0 — Manager planning
+  updateStage(0, 'running');
+  log(`[${manager.emoji} ${manager.name}] Analyzing task...`, 'manager');
+  await delay(600);
+  log(`[${manager.emoji} ${manager.name}] Task type detected: ${getTaskType(input)}`, 'manager');
+  await delay(400);
+  log(`[${manager.emoji} ${manager.name}] Decomposing into sub-tasks...`, 'manager');
+  await delay(500);
+  log(`[${manager.emoji} ${manager.name}] Spawning 3 sub-agents in parallel`, 'manager');
+  addTokens(1240); addCost(0.0012);
+  updateStage(0, 'done');
+  await delay(300);
+
+  // Stage 1 — Research
+  updateStage(1, 'running');
+  log(`[🔬 Research] DeepSeek searching: ${activeSources.slice(0,4).join(', ')}...`, 'worker');
+  await delay(800);
+  log(`[🔬 Research] Found 23 relevant sources`, 'worker');
+  await delay(400);
+  log(`[🔬 Research] Extracting key data and facts...`, 'worker');
+  addTokens(8400); addCost(0.0009);
+  await delay(600);
+  updateStage(1, 'done');
+
+  // Stage 2 — Code (conditional)
+  const needsCode = state.selectedManager === 'gpt-4o' || input.toLowerCase().includes('build') || input.toLowerCase().includes('code');
+  if (needsCode) {
+    updateStage(2, 'running');
+    log(`[💻 Code] GPT-4o writing implementation...`, 'worker');
+    await delay(1000);
+    log(`[💻 Code] Running in sandbox — compiling...`, 'worker');
+    await delay(600);
+    log(`[💻 Code] ✓ Build successful`, 'success');
+    addTokens(6200); addCost(0.0043);
+    updateStage(2, 'done');
+  } else {
+    updateStage(2, 'done');
+  }
+  await delay(200);
+
+  // Stage 3 — Writing
+  updateStage(3, 'running');
+  log(`[✍️ Writing] Claude Haiku drafting output (${state.citationStyle} citations)...`, 'worker');
+  await delay(700);
+  log(`[✍️ Writing] Formatting ${state.citationStyle} references...`, 'worker');
+  addTokens(3100); addCost(0.0006);
+  await delay(400);
+  updateStage(3, 'done');
+
+  // Stage 4 — Verify
+  updateStage(4, 'running');
+  log(`[✅ Verify] Fact-checking claims against sources...`, 'worker');
+  await delay(500);
+  log(`[✅ Verify] All citations verified`, 'citation');
+  addTokens(1800); addCost(0.0003);
+  updateStage(4, 'done');
+  await delay(200);
+
+  // Stage 5 — Synthesize
+  updateStage(5, 'running');
+  log(`[${manager.emoji} ${manager.name}] Synthesizing all results...`, 'manager');
+  await delay(700);
+  log(`[${manager.emoji} ${manager.name}] Quality gate: PASSED`, 'success');
+  addTokens(2200); addCost(0.0021);
+  updateStage(5, 'done');
+
+  await delay(200);
+  log(`────────────────────────────────────────────────`, '');
+  log(`✓ Task complete · ${state.totalTokens.toLocaleString()} tokens · $${state.sessionCost.toFixed(4)} total`, 'success');
+
+  // Update cost panel
+  document.getElementById('cost-task-label').textContent = 'Last task';
+  document.getElementById('cost-panel-body').innerHTML = `
+    <div class="cost-row"><span class="cost-model">🧠 ${manager.name} (Manager)</span><span class="cost-amount">$0.0033</span></div>
+    <div class="cost-row"><span class="cost-model">🔬 DeepSeek Research</span><span class="cost-amount">$0.0009</span></div>
+    <div class="cost-row"><span class="cost-model">💻 GPT-4o Code</span><span class="cost-amount">$0.0043</span></div>
+    <div class="cost-row"><span class="cost-model">✍️ Claude Haiku Write</span><span class="cost-amount">$0.0006</span></div>
+    <div class="cost-row"><span class="cost-model">✅ Haiku Fact-Check</span><span class="cost-amount">$0.0003</span></div>
+    <div class="cost-total-row"><span>Total this task</span><span style="color:#4ade80;font-family:'IBM Plex Mono',monospace;">$${state.sessionCost.toFixed(4)}</span></div>
+  `;
+
+  document.getElementById('graph-status').textContent = 'Complete';
+  statusDot.className = 'status-dot';
+  state.taskRunning = false;
+}
+
+function getTaskType(text) {
+  const t = text.toLowerCase();
+  if (['build','code','app','android','software'].some(k => t.includes(k))) return 'Software Development';
+  if (['research','analyze','study','investigate'].some(k => t.includes(k))) return 'Research & Intelligence';
+  if (['create','content','marketing','social'].some(k => t.includes(k))) return 'Content Creation';
+  if (['science','math','calculate','formula'].some(k => t.includes(k))) return 'Scientific Analysis';
+  return 'General Task';
+}
+
+function setPage(page) {
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  const titles = {chat:'New Task',history:'Task History',schedule:'Scheduled Tasks',
+    android:'Android Studio',sources:'Research Sources',citations:'Citations',
+    costs:'Cost Tracker',settings:'API Keys'};
+  document.getElementById('page-title').textContent = titles[page] || page;
+}
+
+init();
+</script>
+</body>
+</html>
